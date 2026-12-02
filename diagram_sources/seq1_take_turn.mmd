@@ -1,0 +1,52 @@
+%%{init: {'theme':'neutral'}}%%
+sequenceDiagram
+    autonumber
+    actor P as Player
+    participant V as :GameView
+    participant G as :Game
+    participant D as :Dice
+    participant A as active:Player
+    participant B as :Board
+    participant S as space:BoardSpace
+    participant O as owner:Player
+
+    P->>V: rollDice()
+    V->>+G: takeTurn()
+    G->>+D: roll()
+    D-->>-G: total
+    G->>A: move(total)
+    G->>+B: getSpace(active.position)
+    B-->>-G: space
+    G->>+S: land(active)
+    alt space is an unowned OwnableSpace
+        S-->>G: available to buy
+        Note over P,O: ref Purchase Development (3.2.2)
+    else space is owned by another player
+        S->>S: calculateFee()
+        S->>A: pay(fee)
+        S->>O: receive(fee)
+        Note over A,O: pay() always succeeds; money may go negative and debt counts against the final score
+        S-->>G: done
+    else space is a CardSpace
+        Note over P,O: ref Draw and Resolve Card (3.2.4)
+    else space is a SpecialSpace
+        S->>A: pay(amount) or receive(amount)
+        Note over S,A: exact effect of each special space to be agreed (1.4.5)
+        S-->>G: done
+    end
+    deactivate S
+    G->>V: refreshStatus(money, three indicators)
+    deactivate G
+    loop any number of times, during the active player's own turn
+        Note over P,O: ref Upgrade Sustainable Infrastructure (3.2.3)
+    end
+    P->>V: endTurn()
+    V->>+G: endTurn()
+    alt isOver()
+        G->>G: determineWinner()
+        G->>V: showResults(financial and environmental)
+    else game continues
+        G->>G: nextPlayer()
+        G->>V: showActivePlayer()
+    end
+    deactivate G

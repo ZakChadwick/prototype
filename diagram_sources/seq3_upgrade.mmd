@@ -1,0 +1,45 @@
+%%{init: {'theme':'neutral'}}%%
+sequenceDiagram
+    autonumber
+    actor P as Player
+    participant V as :GameView
+    participant G as :Game
+    participant A as active:Player
+    participant T as asset:Upgradeable
+
+    P->>V: selectAsset(asset)
+    V->>+G: requestUpgrade(asset)
+    G->>G: checkEligibility(active, asset)
+    Note over G,T: property: active owns it / transport: active owns all four spaces
+    opt eligible
+        G->>+T: availableUpgrades()
+        T-->>-G: options
+    end
+    alt eligible and options not empty
+        G->>V: showUpgrades(options)
+        V->>P: display(each option's cost and effects)
+        alt player chooses an upgrade
+            P->>V: choose(upgrade)
+            V->>G: confirmUpgrade(upgrade)
+            G->>+A: canAfford(upgrade.cost)
+            A-->>-G: result
+            alt result is true
+                G->>A: pay(upgrade.cost)
+                G->>T: applyUpgrade(upgrade)
+                Note over G,T: asset level + 1, its fee rises by upgrade.feeIncrease
+                G->>A: adjustScores(upgrade.carbonEffect, upgrade.sustainabilityEffect, upgrade.resilienceEffect)
+                G->>V: refreshBoard()
+                G->>V: refreshStatus()
+            else result is false
+                G->>V: showMessage("Not enough money")
+                Note over G,T: asset, balance and scores unchanged (NFR4)
+            end
+        else player cancels
+            P->>V: cancel()
+            Note over G,T: asset unchanged
+        end
+    else not eligible or fully upgraded
+        G->>V: showMessage(reason)
+        Note over G,T: asset, balance and scores unchanged (NFR4)
+    end
+    deactivate G

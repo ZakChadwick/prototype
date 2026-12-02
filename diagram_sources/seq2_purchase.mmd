@@ -1,0 +1,32 @@
+%%{init: {'theme':'neutral'}}%%
+sequenceDiagram
+    autonumber
+    actor P as Player
+    participant V as :GameView
+    participant G as :Game
+    participant A as active:Player
+    participant S as space:OwnableSpace
+
+    Note over P,S: continues from land(active) in 3.2.1
+    G->>V: offerPurchase(space, space.price)
+    V->>P: display(space, price)
+    alt player chooses to buy
+        P->>V: buy()
+        V->>+G: purchase(space)
+        G->>+A: canAfford(space.price)
+        A-->>-G: result
+        alt result is true
+            G->>A: pay(space.price)
+            G->>S: setOwner(active)
+            G->>V: refreshBoard()
+            G->>V: refreshStatus()
+        else result is false
+            G->>V: showMessage("Not enough money")
+            Note over G,S: ownership and balance unchanged (NFR4)
+        end
+        deactivate G
+    else player declines
+        P->>V: decline()
+        V->>G: declinePurchase()
+        Note over G,S: space stays unowned
+    end

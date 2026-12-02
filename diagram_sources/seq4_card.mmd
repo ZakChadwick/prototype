@@ -1,0 +1,45 @@
+%%{init: {'theme':'neutral'}}%%
+sequenceDiagram
+    autonumber
+    actor P as Player
+    participant V as :GameView
+    participant G as :Game
+    participant S as space:CardSpace
+    participant K as deck:Deck
+    participant C as card:Card
+    participant A as active:Player
+
+    Note over G,S: continues from land(active) in 3.2.1
+    activate S
+    S->>+K: draw()
+    opt deck is empty
+        K->>K: reshuffle()
+    end
+    K-->>-S: card
+    S-->>G: card
+    deactivate S
+    activate G
+    G->>V: showCard(card.title, card.explanation)
+    V->>P: display(card text and real-world note)
+    P->>V: acknowledge()
+    V->>G: acknowledgeCard()
+    G->>+C: resolve(active)
+    opt card.reducedBy is set
+        C->>+A: hasUpgrade(card.reducedBy)
+        A-->>-C: result
+        opt result is true
+            C->>C: reduceEffect()
+        end
+    end
+    alt moneyEffect is a cost
+        C->>A: pay(cost)
+        Note over C,A: money may go negative
+    else moneyEffect is a gain
+        C->>A: receive(amount)
+    end
+    C->>A: adjustScores(carbonEffect, sustainabilityEffect, resilienceEffect)
+    C-->>-G: done
+    G->>K: discard(card)
+    G->>V: refreshStatus()
+    deactivate G
+    Note over G,A: control returns to Take Turn (3.2.1)
